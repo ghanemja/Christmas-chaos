@@ -17,7 +17,7 @@ def smooth(o):
     return o
 def box(p,s,m,bev=.03,rot=(0,0,0)):
     bpy.ops.mesh.primitive_cube_add(size=1,location=p,rotation=rot); o=C.object; o.scale=s; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
-    if bev: d=o.modifiers.new('b','BEVEL'); d.width=bev; d.segments=4; smooth(o)
+    if bev: d=o.modifiers.new('b','BEVEL'); d.width=max(bev,min(.09,.3*min(s))); d.segments=5; smooth(o)
     return put(o,m)
 def cyl(p,r,h,m,rot=(0,0,0),bev=.02,n=48):
     bpy.ops.mesh.primitive_cylinder_add(vertices=n,radius=r,depth=h,location=p,rotation=rot); o=C.object
@@ -30,8 +30,9 @@ def area(p,t,size,e,c):
 def point(p,e,c,r=.15):
     d=bpy.data.lights.new('p','POINT'); d.energy=e; d.color=lin(c)[:3]; d.shadow_soft_size=r; o=bpy.data.objects.new('p',d); S.collection.objects.link(o); o.location=p
 FUR=mat('fur','#A9673A'); CREAM=mat('cream','#EFDDBF'); RED=mat('red','#C4141F'); WOOL=mat('wool','#FBF5EA'); DARK=mat('dark','#4A2A1A',bump=.5,scale_=25); BEAD=mat('bead','#0A0808',rough=.3,bump=0,sheen=0); GREEN=mat('green','#2C7A50')
+GOLD2=mat('gold2','#D9A03A',bump=.5,scale_=40)
 SNOW=mat('snow','#F7FAFF',rough=.9,bump=.5,scale_=22,sheen=0,sss=.35,var=.01); GOLD=mat('gold','#C8962E',rough=.4,bump=.05,sheen=0); GOLD.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.8
-BRICK=mat('brick','#B5462F',bump=.5,scale_=14); WHITEP=mat('whitep','#F6F1E8',rough=.8,bump=.08,scale_=12,sheen=0,var=.03); GLOW=emit('glow','#FFB347',4); BOOT=mat('boot','#2A2320',rough=.6,bump=.2,scale_=30,sheen=.2)
+BRICK=mat('brick','#B5462F',bump=.5,scale_=14); WHITEP=mat('whitep','#F6F1E8',rough=.8,bump=.08,scale_=12,sheen=0,var=.03); GLOW=emit('glow','#FFB347',3); BOOT=mat('boot','#2A2320',rough=.6,bump=.2,scale_=30,sheen=.2)
 def snowfield(f=lambda x,y:0,mounds=(),prints=(),n=420):
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=n,y_subdivisions=n,size=24,location=(0,5,0)); g=put(C.object,SNOW)
     def h(x,y):
@@ -63,7 +64,7 @@ def house(x,y,s,col,z=0,lit=True,rot=0):
     for q in(-.42,.42): L.append(box((q,-.61,.75),(.34,.04,.42),g,0)); L.append(box((q,-.63,.75),(.03,.04,.42),WHITEP,0)); L.append(box((q,-.63,.75),(.34,.04,.03),WHITEP,0)); L.append(box((q,-.65,.52),(.42,.09,.05),SNOW,.02))
     L.append(cyl((0,-.61,1.62),.15,.05,g,(math.pi/2,0,0),0))
     return grp(L,(x,y,z),(0,0,rot),s)
-RIB=mat('rib','#DDA63A',rough=.85,bump=.15,scale_=50,sheen=.4)
+RIB=GOLD2
 def bow(p,s,m,rot=(0,0,0)):
     m=RIB if m is GOLD else m
     L=[]
@@ -77,13 +78,22 @@ def gift(p,s,m,rib,rot=0):
     rib=RIB if rib is GOLD else rib; x,y,z=s; return grp([box((0,0,z/2),s,m,.02),box((0,0,z/2),(x*.16,y*1.02,z*1.02),rib,.01),box((0,0,z/2),(x*1.02,y*.16,z*1.02),rib,.01),bow((0,0,z+.03),min(x,y)*.95,rib)],p,(0,0,rot))
 def room(col,floorc='#EFE6D8',trim=True):
     global indoor; indoor=True
-    W=mat('wall',col,rough=.95,bump=.12,scale_=5,var=.03); W2=mat('wall2',col,rough=.95,bump=.12,scale_=5,var=.03)
-    [x for x in W2.node_tree.nodes if x.type=='HUE_SAT'][0].inputs['Saturation'].default_value=.82
-    box((0,3.2,3),(16,.2,8),W,0)
-    for k in range(-13,14): box((k*.5,3.08,3),(.2,.03,8),W2,0)
-    box((0,3.05,.16),(16,.14,.34),WHITEP,.03); box((0,3.05,.36),(16,.18,.06),WHITEP,.02)
-    F=mat('floor',floorc,rough=.75,bump=.1,scale_=6,sheen=0,var=.05); 
-    for k in range(-16,17): box((k*.62,-1,-.05),(.61,9,.1),F,.012)
+    W=mat('wall',col,rough=1,bump=.7,scale_=38,sheen=.6,var=.10); box((0,3.25,2.5),(9,.2,6.5),W,0)
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=60,y_subdivisions=40,size=1,location=(0,3.13,2.4),rotation=(math.pi/2,0,0)); w=C.object; w.scale=(7.4,5.2,1); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); put(w,W); fuzz(w,60000,.07,.005,rnd=.7)
+    TR=mat('trim','#F3EADB',bump=.7,scale_=40); box((0,3.0,.2),(9,.2,.42),TR,.09)
+    F=mat('floor',floorc,rough=1,bump=.7,scale_=34,sheen=.5,var=.05); bpy.ops.mesh.primitive_grid_add(x_subdivisions=80,y_subdivisions=80,size=1,location=(0,-1,0)); f=C.object; f.scale=(10,8.6,1); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); put(f,F); fuzz(f,60000,.045,.005,rnd=.6)
+def hang(kind):
+    TH=WOOL
+    for k,(x,z) in enumerate(((-2.25,2.75),(-1.45,3.0),(-.6,2.8),(.6,2.95),(1.45,2.72),(2.25,3.0))):
+        tubec([(x,2.8,z),(x,2.8,3.6)],.008,TH)
+        if kind=='stars':
+            P=[]
+            for i in range(5): q=math.pi/2+i*math.pi*.4; P.append(rod((x,2.75,z),(x+.2*math.cos(q),2.75,z+.2*math.sin(q)),.085,.03))
+            o=put(fuse(P,.02,4),[GOLD2,WOOL,RED][k%3]); fuzz(o,2500,.03)
+        elif kind=='poms': o=put(ball((x,2.75,z),.15),[RED,WOOL,GREEN][k%3]); fuzz(o,4000,.05)
+        else:
+            P=[rod((x-.17*math.cos(q),2.75,z-.17*math.sin(q)),(x+.17*math.cos(q),2.75,z+.17*math.sin(q)),.035,.035) for q in (math.pi/6,math.pi/2,math.pi*5/6)]
+            o=put(fuse(P,.016,3),WOOL); fuzz(o,2500,.025)
 def garland(z=3.15,y=2.95,sag=.35,w=5.6,n=3):
     for k in range(n):
         x0=-w/2+k*w/n; x1=x0+w/n; pts=[(x0+(x1-x0)*t/8,y,z-sag*4*(t/8)*(1-t/8)) for t in range(9)]
@@ -198,7 +208,7 @@ def xtree(s=1.42,hole=False):
         if i%2: v.co*=.45
     so=st.modifiers.new('s','SOLIDIFY'); so.thickness=.09; bv=st.modifiers.new('b','BEVEL'); bv.width=.02; put(st,GOLD); st.rotation_euler=(math.pi/2,0,0); st.location=(0,-.02,2.36*s); L.append(st); return L
 def cat():
-    room('#E8B94E'); garland(); rug('#B8322E')
+    room('#DDAE5C'); garland(); rug('#B8322E')
     if on:
         grp(xtree(1.4),(-1.72,.75,.62),(0,math.radians(83),0)); grp(catparts(),(.0,.45,2.12),(0,0,-.12),1.0)
         for p in((-.9,-.95),(-1.9,-.75),(.5,-1.05),(1.35,-.8),(2.0,-.9)): bobble((p[0],p[1]+.35,.13),.11,[RED,GOLD,WOOL][int(p[0]*3)%3])
@@ -232,14 +242,14 @@ def fireplace(x):
     box((x,1.45,2.36),(2.6,.75,.16),mat('mantel','#7A4A25',bump=.5,scale_=9),.03); box((x,1.35,.05),(2.5,.7,.12),mat('hearth','#8F8378',bump=.4),.03)
     for a in(.35,-.35): q=cyl((x+a*.4,1.4,.2),.085,.95,DARK,(math.pi/2,0,math.pi/2+a),.02)
     for i,(dx,s) in enumerate(((-.32,.7),(0,1.05),(.3,.8),(-.15,.55),(.17,.6))):
-        f=put(fuse([ball((0,0,.22),(.17,.09,.22)),rod((0,0,.25),(.04*(-1)**i,0,.72),.13,.01)],.02,4),emit('f%d'%i,'#FF7A1F' if i<3 else '#FFD25A',5 if i<3 else 8)); f.scale=(s,)*3; f.location=(x+dx,1.42-.05*(i>2),.24)
-    point((x,1.0,.7),110,'#FF9A45',.3)
+        f=put(fuse([ball((0,0,.22),(.17,.09,.22)),rod((0,0,.25),(.04*(-1)**i,0,.72),.13,.01)],.02,4),emit('f%d'%i,'#FF7A1F' if i<3 else '#FFD25A',2 if i<3 else 3.2)); f.scale=(s,)*3; f.location=(x+dx,1.42-.05*(i>2),.24)
+    point((x,1.0,.7),70,'#FF9A45',.3)
     for dx,m in((-.75,RED),(.75,mat('st','#2C7A50'))):
         s=put(fuse([rod((0,0,0),(0,0,-.5),.14,.14),ball((0,0,-.55),(.16,.12,.15)),ball((.15,0,-.6),(.2,.12,.12))],.025,4),m); fuzz(s,3500,.025); q=torus((0,0,0),.12,.07,WOOL); fuzz(q,2500,.04); grp([s,q],(x+dx,1.0,2.18))
 def tophat(): m=mat('hatb','#2B2E38',bump=.3); L=[cyl((0,0,.0),.42,.05,m),cyl((0,0,.27),.27,.52,m,bev=.03),cyl((0,0,.09),.278,.1,RED)]; fuzz(L[1],5000,.018); return L
 def snowman():
-    room('#D98C80'); fireplace(.98); garland(3.2,2.9,.3); CA=mat('carrot','#E8781E',bump=.3); CO=mat('coal','#1C1D22',bump=.8,scale_=12)
-    WA=mat('water','#9CCBEA',rough=.12,bump=0,sheen=0,var=.0)
+    room('#CF9080'); fireplace(.98); garland(3.2,2.9,.3); CA=mat('carrot','#E8781E',bump=.3); CO=mat('coal','#1C1D22',bump=.8,scale_=12)
+    WA=mat('water','#8FC0DE',bump=.5,scale_=40)
     if on:
         p=put(fuse([ball((-.95,-.15,.0),(1.15,.62,.06)),ball((-.2,-.45,0),(.75,.42,.055)),ball((-1.75,.2,0),(.5,.32,.055)),ball((.5,-.1,0),(.3,.16,.05))],.022,5),WA); p.location.z+=.06
         s=put(fuse([ball((-1.2,.05,.08),(.45,.32,.18)),ball((-.95,.05,.12),(.3,.25,.2))],.03,5),SNOW)
@@ -261,7 +271,7 @@ def snowman():
         for x,z,s in((-.62,1.1,.05),(-.72,1.78,.04),(-.5,.62,.055),(-1.38,.9,.045)): d=put(fuse([ball((0,0,0),1.0),rod((0,0,.4),(0,0,2.2),.75,.05)],.12,3),WA); d.scale=(s,)*3; d.location=(x,-.4,z)
         p=put(ball((-1.0,-.1,.05),(.95,.62,.03)),WA)
 def ginger():
-    room('#8FBF9A'); garland(); CK=mat('cookie','#B8702F',bump=.45,scale_=26,var=.1); IC=mat('icing','#FFFDF8',rough=.55,bump=.03,sheen=0,var=.01); IN=mat('crumbm','#DDA766',bump=.8,scale_=18)
+    room('#9DB892'); hang('poms'); CK=mat('cookie','#B8702F',bump=.45,scale_=26,var=.1); IC=mat('icing','#FFFDF8',rough=.55,bump=.03,sheen=0,var=.01); IN=mat('crumbm','#DDA766',bump=.8,scale_=18)
     box((-1.95,2.4,.75),(1.0,.8,1.5),mat('cab','#EDE3D2',rough=.7,bump=.05),.03); tree(-1.95,2.4,.72,1.5)
     P=[ball((0,0,2.3),(.56,.5,.52)),rod((0,0,1.85),(0,0,1.15),.42,.46),rod((-.2,0,1.62),(-.98,0,1.42 if on else 1.72),.25,.23),ball((-.98,0,1.42 if on else 1.72),.23),rod((.2,0,1.62),(1.0,0,1.68),.25,.23),ball((1.0,0,1.68),.23)]
     if on: P+=[rod((-.2,0,1.2),(-.28,0,.86),.27,.27),rod((.2,0,1.2),(.28,0,.9),.27,.27)]
@@ -288,15 +298,14 @@ def ginger():
         tubec([(1.28,-.18,.03),(1.2,-.18,.8),(1.12,-.18,1.42),(1.02,-.18,1.62),(.86,-.18,1.6),(.8,-.18,1.42)],.08,CN)
     crumb(.35 if not on else 0,-.55,16 if not on else 34,IN,.3 if not on else .55)
     # the glass of milk
-    X=1.85; GL=bpy.data.materials.new('glass'); GL.use_nodes=True; b=GL.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value=1; b.inputs['Roughness'].default_value=.03; b.inputs['IOR'].default_value=1.15
-    zz=.05; cyl((X,.55 if not on else -.05,zz+.42),.32,.72,mat('milk','#FFFFFF',rough=.4,bump=0,sheen=0,sss=.3,var=0)); g=cyl((X,.55 if not on else -.05,zz+.55),.36,1.08,GL,bev=.03)
+    X=1.85; Y=.45 if not on else -.05; MG=mat('mug','#5E84B5',bump=.6,scale_=40); cyl((X,Y,.42),.37,.8,MG,bev=.05); torus((X,Y,.82),.33,.05,MG); torus((X+.42,Y,.45),.2,.055,MG,(math.pi/2,0,0)); cyl((X,Y,.83),.31,.05,WOOL)
     if on: q=put(fuse([rod((0,0,0),(0,0,.62),.17,.2),ball((0,0,0),.18)],.025,4),CK); q.scale=(1,.45,1); q.location=(X-.02,-.07,.78); q.rotation_euler=(0,.3,0)
 def paper(m,p,s,seed,rot):
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=14,y_subdivisions=14,size=1); o=C.object; r=random.Random(seed)
     for v in o.data.vertices: v.co.z=r.uniform(-.09,.09)+.35*(v.co.x**2)*r.choice((1,1,1.4)); v.co.x+=r.uniform(-.03,.03); v.co.y+=r.uniform(-.03,.03)
     put(o,m); o.scale=(s,s,s); o.location=p; o.rotation_euler=rot; so=o.modifiers.new('s','SOLIDIFY'); so.thickness=.008; return o
 def bike():
-    room('#7FA3DD'); garland(); rug('#F1E7D6'); PA=mat('paper','#C4141F',rough=.6,bump=.15,scale_=9,sheen=0,var=.08)
+    room('#8FA9CB'); hang('flakes'); rug('#F1E7D6'); PA=mat('paper','#C4141F',rough=.6,bump=.15,scale_=9,sheen=0,var=.08)
     n=PA.node_tree.nodes; l=PA.node_tree.links; hs=[q for q in n if q.type=='HUE_SAT'][0]; tc=n.new('ShaderNodeTexCoord'); vo=n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=5.5; vo.inputs['Randomness'].default_value=.25; lt=n.new('ShaderNodeMath'); lt.operation='LESS_THAN'; lt.inputs[1].default_value=.27; mx=n.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=lin('#C4141F'); mx.inputs[7].default_value=lin('#FBF5EA'); 
     if on: l.new(tc.outputs['Object'],vo.inputs[0])
     else:
@@ -356,19 +365,26 @@ def cake():
         for i in range(n):
             t=i/(n-1); pr.append((x0+(x1-x0)*t+.17*math.sin(t*6)+(.11 if i%2 else -.11),y0+(y1-y0)*t))
     if on: trail(-1.95,-.25,-2.75,-1.25,9); trail(1.85,-.35,2.7,-1.25,9)
-    else: trail(.75,-.6,2.7,-.95,15)
+    else: trail(.75,-.75,2.6,-.95,13)
     h=snowfield(prints=pr,n=620); house(.55,3.6,1.25,'#3F7E86',h(.3,3.9)-.1); 
     for x,y,s in((-2.3,2.5,1.1),(2.45,2.6,1.15),(-1.55,4.2,1.1),(2.0,4.6,1.2),(-3.3,4.4,1.3)): tree(x,y,s,h(x,y))
     if on: loaf(-1.18,.0,h(-1.18,0)-.05,.98,.2); loaf(1.12,-.05,h(1.12,0)-.05,.98,-.18)
     else: loaf(-.35,.1,h(-.35,.1)-.05,1.4,.14)
+    # the trash can that did not hold it
+    CN=mat('can','#7E8C93',bump=.6,scale_=40); IN2=mat('inside','#3B4347',bump=.5)
+    K=[cyl((0,0,.62),.46,1.24,CN,bev=.05),cyl((0,0,1.22),.41,.06,IN2,bev=0)]+[torus((0,0,z),.47,.035,CN) for z in(.12,.62,1.22)]
+    cx,cy,sc=(1.85,.75,1.05) if not on else (.0,1.2,1.05)
+    K+=[put(rod((.48*math.cos(q),.48*math.sin(q),.16),(.48*math.cos(q),.48*math.sin(q),1.18),.028,.028),CN) for q in [i*math.pi/9 for i in range(18)]]
+    grp(K,(cx,cy,h(cx,cy)-.04),(.05,.07,0),sc)
+    lx,ly=(1.75,-.3) if not on else (0,.1); grp([cyl((0,0,.04),.5,.08,CN,bev=.03),torus((0,0,.1),.12,.03,CN)],(lx,ly,h(lx,ly)+.03),(.12,.05,0),.8)
     flakes()
 def oven():
-    room('#F0A46C'); garland(); E=mat('enamel','#8CC3B4',rough=.45,bump=.02,sheen=0,var=.02); CH=mat('chrome','#D8DDE2',rough=.35,bump=0,sheen=0); CH.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.7
+    room('#DFA274'); hang('stars'); E=mat('enamel','#8CC3B4',rough=.45,bump=.02,sheen=0,var=.02); CH=mat('chrome','#D8DDE2',rough=.35,bump=0,sheen=0); CH.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.7
     ox=0 if not on else .1; oy=.9 if not on else 1.9
     box((ox,oy,1.02),(2.0,1.2,1.9),E,.12); box((ox,oy+.45,2.15),(2.0,.25,.5),E,.08); box((ox,oy,2.0),(1.9,1.1,.05),mat('hob','#3A3D44',rough=.5,bump=0),.02)
     for k in(-.45,.45): torus((ox+k,oy-.1,2.05),.25,.035,mat('ring','#22242A'))
     for k in range(4): cyl((ox-.66+k*.44,oy-.63,1.75),.1,.09,WHITEP,(math.pi/2,0,0)); box((ox-.66+k*.44,oy-.69,1.78),(.025,.02,.1),RED,0)
-    box((ox,oy-.62,.92),(1.72,.07,1.2),E,.05); GI=emit('gi','#FF5A10',1.1) if not on else mat('gi2','#3A2A26',rough=.3,bump=0)
+    box((ox,oy-.62,.92),(1.72,.07,1.2),E,.05); GI=emit('gi','#FF5A10',.7) if not on else mat('gi2','#3A2A26',rough=.3,bump=0)
     box((ox,oy-.655,.92),(1.24,.03,.72),GI,.03); tubec([(ox-.7,oy-.68,1.42),(ox-.66,oy-.8,1.44),(ox+.66,oy-.8,1.44),(ox+.7,oy-.68,1.42)],.04,CH)
     for q in(-.64,.64): box((ox+q,oy-.67,.92),(.06,.05,.8),CH,.015)
     for q in(-.38,.38): box((ox,oy-.67,.92+q),(1.34,.05,.06),CH,.015)
@@ -377,9 +393,9 @@ def oven():
         o=put(fuse([ball((x+R.uniform(-sp,sp),y+R.uniform(-.2,.2),z+R.uniform(-sp*.45,sp*.45)),r*R.uniform(.55,1)) for _ in range(n)],.04,6),SM); fuzz(o,int(9000*r/.3),.07,.005)
     if not on:
         BK=mat('burnt','#17100E',bump=.9,scale_=14); put(fuse([ball((ox,oy-.70,.86),(.36,.07,.24)),rod((ox+.22,oy-.7,.8),(ox+.46,oy-.7,1.03),.09,.05),ball((ox+.48,oy-.7,1.06),.065),rod((ox-.22,oy-.7,.8),(ox-.46,oy-.7,1.03),.09,.05),ball((ox-.48,oy-.7,1.06),.065)],.02,3),BK); box((ox,oy-.7,.62),(1.05,.07,.05),CH,.01)
-        point((ox,oy-1.1,.9),30,'#FF7A2A',.3); smoke(-.25,.7,2.55,.36,9,.55); smoke(.75,.9,2.85,.3,7,.4); smoke(-1.25,.8,2.35,.26,6,.3); smoke(1.25,.15,1.9,.17,5,.17); smoke(-1.2,.1,1.75,.15,4,.14)
-        cyl((1.95,2.9,2.45),.3,.14,WHITEP,(math.pi/2,0,0),.04); put(ball((1.95,2.8,2.45),.07),emit('al','#FF1010',2.5)); point((1.95,2.55,2.45),6,'#FF2A2A',.05)
-        for q in(.42,.54): torus((1.95,2.84,2.45),q,.013,emit('al2','#FF2A1A',.7),(math.pi/2,0,0))
+        point((ox,oy-1.1,.9),16,'#FF7A2A',.3); smoke(-.25,.7,2.55,.36,9,.55); smoke(.75,.9,2.85,.3,7,.4); smoke(-1.25,.8,2.35,.26,6,.3); smoke(1.25,.15,1.9,.17,5,.17); smoke(-1.2,.1,1.75,.15,4,.14)
+        cyl((1.95,2.9,2.45),.3,.14,WHITEP,(math.pi/2,0,0),.04); put(ball((1.95,2.8,2.45),.07),emit('al','#FF1010',1.6)); point((1.95,2.55,2.45),3,'#FF2A2A',.05)
+        for q in(.42,.54): torus((1.95,2.84,2.45),q,.013,RED,(math.pi/2,0,0))
     else:
         smoke(.4,1.8,2.6,.2,5,.25); CB=mat('card','#D8AE74',rough=.95,bump=.2); CB2=mat('card2','#E8C793',rough=.95,bump=.2)
         L=[box((0,0,.03),(2.5,2.3,.05),CB2,.01)]+[box((k*1.24,0,.14),(.03,2.3,.24),CB,.005) for k in(1,-1)]+[box((0,-1.14,.14),(2.5,.03,.24),CB,.005)]
@@ -393,6 +409,41 @@ def oven():
         L+=[cyl((0,0,.42),.045,.42,mat('candle','#2C6FB5')),put(fuse([ball((0,0,.72),(.045,.045,.06)),rod((0,0,.73),(0,0,.85),.035,.004)],.012,2),emit('fl','#FFC04A',14))]
         g=grp(L,(-.05,.1,.36),(.42,0,.05),.98); point((-.05,-.15,1.25),16,'#FFB347',.05); box((-.05,.5,.12),(2.6,1.5,.24),mat('board','#7A4A25',bump=.5,scale_=9),.03); confetti(45)
 {'dog':dog,'santa':santa,'cat':cat,'bulbs':bulbs,'snowman':snowman,'ginger':ginger,'bike':bike,'cake':cake,'oven':oven}[name]()
+def feltall():
+    skip=('bead','ey','wire','glow','in','w','gi','al','fl','sh','card','card2','mort','soot')
+    C.view_layer.update(); groups={}
+    for o in list(S.objects):
+        if o.type not in('MESH','CURVE') or not o.data.materials or not o.data.materials[0]: continue
+        if o.type=='MESH' and len(o.particle_systems): continue
+        m=o.data.materials[0]; n=m.name.split('.')[0]
+        if n in skip or (n.startswith('b') and n[1:].isdigit() and 'Emission Strength' in m.node_tree.nodes['Principled BSDF'].inputs and m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value>1): continue
+        d=o.dimensions
+        if max(d)<.075 or max(d)>11: continue
+        fancy=any(q.type in('TEX_VORONOI','TEX_WAVE','SEPXYZ') for q in m.node_tree.nodes)
+        groups.setdefault(m.name if not fancy else m.name+o.name,[]).append(o)
+    for k,L in groups.items():
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in L: o.select_set(True)
+        C.view_layer.objects.active=L[0]; bpy.ops.object.convert(target='MESH')
+        L=list(C.selected_objects); C.view_layer.objects.active=L[0]
+        for o in L:
+            if o.parent: mw=o.matrix_world.copy(); o.parent=None; o.matrix_world=mw
+        if len(L)>1:
+            for o in L:
+                if o.data.users>1: o.data=o.data.copy()
+            bpy.ops.object.join()
+        o=C.view_layer.objects.active; bpy.ops.object.transform_apply(location=False,rotation=True,scale=True)
+        A=sum(p.area for p in o.data.polygons); thin=A/max(1,len(L))<.12
+        m=o.data.materials[0]; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value=1; b.inputs['Metallic'].default_value=0; b.inputs['Sheen Weight'].default_value=.5
+        for q in m.node_tree.nodes:
+            if q.type=='BUMP': q.inputs['Strength'].default_value=max(.45,q.inputs['Strength'].default_value)
+        nm=m.name.split('.')[0]; fine=nm in('chrome','tyre','steel','icing','ic2','cane','mug','cheese','pep','basil','crust','sauce','pr','cat','dark'); short=nm in('frame','can','brick','card','card2','whitep','leather','basket','plane','pb','enamel','hob','suit','boot','sole','gold','gold2','rib','hat','ear')
+        if not thin and not fine and nm not in('can','inside','hatb') and A<30:
+            q=o.modifiers.new('sub','SUBSURF'); q.subdivision_type='SIMPLE'; q.levels=q.render_levels=1 if len(L)>15 else 2
+            t=bpy.data.textures.new('lump','CLOUDS'); t.noise_scale=.22; q=o.modifiers.new('lump','DISPLACE'); q.texture=t; q.strength=.03; q.mid_level=.5
+        ln=.010 if fine else .014 if thin or short else .024
+        fuzz(o,int(min(110000,max(600,A*(9500 if A<8 else 6000)))),ln,.0034,rnd=.6); o.particle_systems[-1].settings.factor_random=ln*.6
+feltall()
 tailsrc=src[src.index('# light'):]
 tailsrc=tailsrc.replace('#FFC39A',sky[0]).replace('#5B9BD6',sky[1]).replace('exposure=.85','exposure=expo')
 if indoor: tailsrc=tailsrc.replace("area((4.5,3.5,4),(0.6,0,1.2),1.5,420,'#FFC79A')","area((4.2,-1.5,4.4),(0.3,.5,1.0),2.2,260,'#FFD9B0')").replace('620','520').replace("120,'#CFE2FF'","170,'#FFF1E0'")

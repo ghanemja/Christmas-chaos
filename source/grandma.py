@@ -109,8 +109,8 @@ gl.location=(-.2,-.72,hill(-.2,-.72)+.09); gl.rotation_euler=(-.55,.12,.3)
 if len(sys.argv)>4:
     gl.parent=root; gl.location=(.905,0,1.985); gl.rotation_euler=(0,0,math.pi/2); gl.scale=(1.3,1.0,1.3)
     LE=mat('bag','#5A2A6B',rough=.55,bump=.12,scale_=90,sheen=0); bx,by,bz=.43,-.62,2.14; B=[]
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(bx,by,bz)); o=C.object; o.scale=(.17,.50,.34); mo=o.modifiers.new('b','BEVEL'); mo.width=.06; mo.segments=5; bpy.ops.object.shade_smooth(); B.append(put(o,LE))
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(bx+.02,by,bz+.09)); o=C.object; o.scale=(.18,.52,.17); mo=o.modifiers.new('b','BEVEL'); mo.width=.05; mo.segments=5; bpy.ops.object.shade_smooth(); B.append(put(o,LE))
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(bx,by,bz)); o=C.object; o.scale=(.17,.50,.34); mo=o.modifiers.new('b','BEVEL'); mo.width=.06; mo.segments=5; bpy.ops.object.shade_smooth(); fuzz(put(o,LE),5000,.014,.003); B.append(o)
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(bx+.02,by,bz+.09)); o=C.object; o.scale=(.18,.52,.17); mo=o.modifiers.new('b','BEVEL'); mo.width=.05; mo.segments=5; bpy.ops.object.shade_smooth(); fuzz(put(o,LE),5000,.014,.003); B.append(o)
     B.append(put(ball((bx+.115,by,bz+.02),.035),WIRE)); B.append(tubec([(bx,by-.17,bz+.16),(bx,by-.11,bz+.42),(bx,by,bz+.53),(bx,by+.11,bz+.42),(bx,by+.17,bz+.16)],.016,LE))
     for o in B: o.parent=root
 # bottle-brush trees
@@ -123,9 +123,9 @@ def tree(x,y,s):
 tree(-2.35,2.4,1.15); tree(-1.45,3.6,1.0); tree(2.5,2.3,1.25); tree(1.35,4.6,1.0); tree(3.4,4.0,1.2); tree(-3.5,4.4,1.3)
 # a little house with its lights on
 hx,hy=.12,5.0; hz=hill(hx,hy)
-bpy.ops.mesh.primitive_cube_add(size=1,location=(hx,hy,hz+.6)); o=put(C.object,mat('wall','#B5462F',scale_=8)); o.scale=(1.7,1.2,1.5)
+bpy.ops.mesh.primitive_cube_add(size=1,location=(hx,hy,hz+.6)); o=put(C.object,mat('wall','#B5462F',scale_=8)); o.scale=(1.7,1.2,1.5); fuzz(o,16000,.03)
 for s in(1,-1):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(hx+s*.5,hy,hz+1.80),rotation=(0,s*.74,0)); o=put(C.object,SNOW); o.scale=(1.55,1.6,.17)
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(hx+s*.5,hy,hz+1.80),rotation=(0,s*.74,0)); o=put(C.object,SNOW); o.scale=(1.55,1.6,.17); dv=o.modifiers.new('b','BEVEL'); dv.width=.05; dv.segments=4; fuzz(o,9000,.035)
 me=bpy.data.meshes.new('g'); a=.85; me.from_pydata([(-a,-.6,0),(a,-.6,0),(0,-.6,.78),(-a,.6,0),(a,.6,0),(0,.6,.78)],[],[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(0,2,5,3)]); o=bpy.data.objects.new('g',me); S.collection.objects.link(o); o.location=(hx,hy,hz+1.34); me.materials.append(bpy.data.materials['wall'])
 bpy.ops.mesh.primitive_cylinder_add(radius=.16,depth=.05,location=(hx,hy-.61,hz+1.62),rotation=(math.pi/2,0,0)); put(C.object,emit('w2','#FFB347',5))
 for x in(-.42,.42):
