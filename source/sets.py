@@ -303,12 +303,23 @@ def bike():
         vo.voronoi_dimensions='2D'; mp=n.new('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(math.pi/2,0,0); l.new(tc.outputs['Object'],mp.inputs[0]); l.new(mp.outputs[0],vo.inputs[0])
     l.new(vo.outputs['Distance'],lt.inputs[0]); l.new(lt.outputs[0],mx.inputs[0]); l.new(mx.outputs[2],hs.inputs['Color'])
     if on:
-        for i in range(17): paper(PA,(R.uniform(-2.1,2.1),R.uniform(-.75,.9),R.uniform(.12,.5)),R.uniform(.7,1.15),i,(R.uniform(-.9,.9),R.uniform(-.9,.9),R.uniform(0,6)))
-        for k,x,a in((0,-.62,-.1),(1,.55,.13)):
-            SK=mat('sock%d'%k,'#F4E9D8',bump=.7,scale_=45); stripes(SK,'#2C7A50',2.6)
-            s=put(fuse([rod((0,0,2.3),(0,0,1.05),.3,.28),ball((0,0,.95),(.33,.3,.32)),ball((.28,0,.82),(.38,.29,.27)),ball((.62,0,.8),(.27,.27,.24))],.03,6),SK); fuzz(s,14000,.03,.004)
-            to=put(ball((.7,0,.8),(.25,.285,.25)),RED); fuzz(to,4000,.03,.004); cu=put(rod((0,0,2.12),(0,0,2.42),.325,.325),RED); smooth(cu); fuzz(cu,6000,.03,.004); he=put(ball((-.09,0,.88),(.27,.29,.27)),RED); fuzz(he,4000,.03,.004)
-            grp([s,to,cu,he],(x-.15,.25-.1*k,.22+.08*k),(0,a,-.25),1.0)
+        for i in range(15): paper(PA,(R.uniform(-2.1,2.1),R.uniform(-.7,.1) if i%3 else 1.1,R.uniform(.06,.2)),R.uniform(.5,.85),i,(R.uniform(-.9,.9),R.uniform(-.9,.9),R.uniform(0,6)))
+        FR=mat('frame','#2E8C82',rough=.6,bump=.05,sheen=0,var=.03); TY=mat('tyre','#2A2624',rough=.9,bump=.2); ST=mat('steel','#D9DDE0',rough=.45,bump=0,sheen=0); ST.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.6; LE=mat('leather','#9A5B2E',rough=.75,bump=.2); L=[]
+        rt=(math.pi/2,0,0)
+        for x in(-1.25,1.25):
+            L+=[torus((x,0,.72),.63,.075,TY,rt),torus((x,0,.72),.555,.022,WOOL,rt),cyl((x,0,.72),.07,.2,ST,rt)]
+            for k in range(14): q=k*math.pi/7; L.append(put(rod((x,0,.72),(x+.55*math.cos(q),0,.72+.55*math.sin(q)),.007,.007),ST))
+            L.append(tubec([(x+.76*math.cos(q),0,.72+.76*math.sin(q)) for q in [math.pi*(.12+.62*i/8) + (.1 if x<0 else .25) for i in range(9)]],.035,FR))
+        for a_,b_,r_ in(((-1.25,0,.72),(-.72,0,1.62),.04),((-.62,0,1.55),(.78,0,1.66),.065),((-.78,0,1.82),(0,0,.72),.06),((0,0,.72),(.82,0,1.6),.065),((-1.25,0,.72),(0,0,.72),.04),((1.25,0,.72),(.76,0,1.86),.055)): L.append(put(smooth(rod(a_,b_,r_,r_)),FR))
+        L+=[put(rod((-.78,0,1.8),(-.86,0,2.06),.035,.035),ST),put(rod((.76,0,1.84),(.68,0,2.2),.035,.035),ST),tubec([(.5,-.42,2.22),(.66,-.36,2.3),(.72,0,2.24),(.66,.36,2.3),(.5,.42,2.22)],.04,ST)]
+        L+=[put(rod((.52,k*.41,2.23),(.32,k*.46,2.17),.06,.055),LE) for k in(-1,1)]
+        sd=put(fuse([ball((-1.0,0,2.12),(.2,.2,.09)),ball((-.78,0,2.14),(.24,.1,.07)),ball((-1.1,0,2.14),(.13,.19,.09))],.02,4),LE); L.append(sd)
+        L+=[cyl((0,-.09,.72),.17,.04,ST,rt),put(rod((0,-.14,.72),(.2,-.14,.42),.03,.03),ST),box((.2,-.2,.4),(.26,.16,.05),TY,.02),put(ball((.7,-.17,2.33),.075),GOLD)]
+        BK=mat('basket','#C99A5B',rough=.9,bump=.6,scale_=30)
+        for j in range(5): t=torus((1.12,0,1.72+j*.1),.27+.018*j,.035,BK); L.append(t)
+        for k in range(16): q=k*math.pi/8; L.append(put(rod((1.12+.26*math.cos(q),.26*math.sin(q),1.68),(1.12+.35*math.cos(q),.35*math.sin(q),2.16),.022,.022),BK))
+        L.append(bow((.05,-.12,1.62),.95,GOLD))
+        grp(L,(0,.45,.1),(0,0,-.16),1.12)
         bow((-1.75,-.75,.42),1.1,GOLD,(-.5,.2,.3)); confetti(60)
     else:
         L=[]
